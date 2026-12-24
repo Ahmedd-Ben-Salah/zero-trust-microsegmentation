@@ -1,0 +1,90 @@
+name: baseline
+
+topology:
+  defaults:
+    kind: linux
+    image: lab-base:0.1
+    # No management network (no eth0): the only paths between nodes are the links below,
+    # so nothing can go around the router.
+    network-mode: none
+
+  nodes:
+    router:
+      binds:
+        - router-nft.conf:/lab/router-nft.conf:ro
+      exec:
+        - sysctl -w net.ipv4.ip_forward=1
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set eth4 up
+        - ip addr add 10.0.1.1/24 dev eth1
+        - ip addr add 10.0.2.1/24 dev eth2
+        - ip addr add 10.0.3.1/24 dev eth3
+        - ip addr add 10.0.9.1/24 dev eth4
+        - nft -f /lab/router-nft.conf
+
+    sw-front:
+      exec:
+        - ip link add br0 type bridge
+        - ip link set br0 up
+        - ip link set eth1 up
+        - ip link set eth2 up
+        - ip link set eth3 up
+        - ip link set eth1 master br0
+        - ip link set eth2 master br0
+        - ip link set eth3 master br0
+
+    ws:
+      exec:
+        - ip link set eth1 up
+        - ip addr add 10.0.1.10/24 dev eth1
+        - ip route replace default via 10.0.1.1
+
+    nginx:
+      image: nginx:1.31.8-alpine3.24
+      binds:
+        - nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      exec:
+        - ip link set eth1 up
+        - ip addr add 10.0.1.20/24 dev eth1
+        - ip route replace default via 10.0.1.1
+
+    api:
+      image: lab-api:0.1
+      env:
+        DB_HOST: 10.0.3.10
+        DB_NAME: labdb
+        DB_USER: labuser
+        DB_PASSWORD: labpass
+      exec:
+        - ip link set eth1 up
+        - ip addr add 10.0.2.10/24 dev eth1
+        - ip route replace default via 10.0.2.1
+
+    db:
+      image: postgres:18.7-alpine3.24
+      env:
+        POSTGRES_USER: labuser
+        POSTGRES_PASSWORD: labpass
+        POSTGRES_DB: labdb
+      binds:
+        - db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      exec:
+        - ip link set eth1 up
+        - ip addr add 10.0.3.10/24 dev eth1
+        - ip route replace default via 10.0.3.1
+
+    monitoring:
+      exec:
+        - ip link set eth1 up
+        - ip addr add 10.0.9.20/24 dev eth1
+        - ip route replace default via 10.0.9.1
+
+  links:
+    - endpoints: ["router:eth1", "sw-front:eth1"]
+    - endpoints: ["ws:eth1", "sw-front:eth2"]
+    - endpoints: ["nginx:eth1", "sw-front:eth3"]
+    - endpoints: ["router:eth2", "api:eth1"]
+    - endpoints: ["router:eth3", "db:eth1"]
+    - endpoints: ["router:eth4", "monitoring:eth1"]
