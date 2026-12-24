@@ -1,0 +1,10 @@
+{
+  "scenario": "S4",
+  "name": "sniff",
+  "phase": "after",
+  "captured_on": "api",
+  "packets": 91,
+  "cleartext_samples": [],
+  "traffic_readable": false,
+  "success": false
+}
