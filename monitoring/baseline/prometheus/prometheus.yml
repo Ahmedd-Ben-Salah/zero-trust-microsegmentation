@@ -1,0 +1,18 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: "baseline-services"
+    static_configs:
+      - targets: ["10.0.1.20:9100"]
+        labels:
+          service: "nginx"
+          arch: "baseline"
+      - targets: ["10.0.2.10:9100"]
+        labels:
+          service: "api"
+          arch: "baseline"
+      - targets: ["10.0.3.10:9100"]
+        labels:
+          service: "db"
+          arch: "baseline"
