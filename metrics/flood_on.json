@@ -1,0 +1,18 @@
+{
+  "scenario": "S5-S6",
+  "name": "flood",
+  "phase": "before",
+  "defense": "on",
+  "mode": "flood de connexions HTTP (curl x200)",
+  "target": "10.0.2.10:8080",
+  "workers": 200,
+  "duration_s": 15,
+  "baseline_ok": 20,
+  "baseline_total": 20,
+  "baseline_latency_s": 0.019,
+  "flood_ok": 20,
+  "flood_total": 20,
+  "flood_latency_s": 0.018,
+  "availability_percent": 100,
+  "router_dropped_packets": 2862
+}
