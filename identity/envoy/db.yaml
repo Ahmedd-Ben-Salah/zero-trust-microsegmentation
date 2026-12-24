@@ -1,0 +1,175 @@
+{
+  "node": {
+    "id": "db",
+    "cluster": "labzerotrust"
+  },
+  "admin": {
+    "address": {
+      "socket_address": {
+        "address": "0.0.0.0",
+        "port_value": 9901
+      }
+    }
+  },
+  "static_resources": {
+    "listeners": [
+      {
+        "name": "ingress_mtls",
+        "address": {
+          "socket_address": {
+            "address": "0.0.0.0",
+            "port_value": 8443
+          }
+        },
+        "filter_chains": [
+          {
+            "transport_socket": {
+              "name": "envoy.transport_sockets.tls",
+              "typed_config": {
+                "@type": "type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext",
+                "require_client_certificate": true,
+                "common_tls_context": {
+                  "tls_params": {
+                    "tls_minimum_protocol_version": "TLSv1_3",
+                    "tls_maximum_protocol_version": "TLSv1_3"
+                  },
+                  "tls_certificate_sds_secret_configs": [
+                    {
+                      "name": "spiffe://labzerotrust.local/service/db",
+                      "sds_config": {
+                        "resource_api_version": "V3",
+                        "api_config_source": {
+                          "api_type": "GRPC",
+                          "transport_api_version": "V3",
+                          "grpc_services": [
+                            {
+                              "envoy_grpc": {
+                                "cluster_name": "spire_agent"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ],
+                  "validation_context_sds_secret_config": {
+                    "name": "spiffe://labzerotrust.local",
+                    "sds_config": {
+                      "resource_api_version": "V3",
+                      "api_config_source": {
+                        "api_type": "GRPC",
+                        "transport_api_version": "V3",
+                        "grpc_services": [
+                          {
+                            "envoy_grpc": {
+                              "cluster_name": "spire_agent"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "filters": [
+              {
+                "name": "envoy.filters.network.rbac",
+                "typed_config": {
+                  "@type": "type.googleapis.com/envoy.extensions.filters.network.rbac.v3.RBAC",
+                  "stat_prefix": "rbac",
+                  "rules": {
+                    "action": "ALLOW",
+                    "policies": {
+                      "allow": {
+                        "permissions": [
+                          {
+                            "any": true
+                          }
+                        ],
+                        "principals": [
+                          {
+                            "authenticated": {
+                              "principal_name": {
+                                "exact": "spiffe://labzerotrust.local/service/api"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "name": "envoy.filters.network.tcp_proxy",
+                "typed_config": {
+                  "@type": "type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy",
+                  "stat_prefix": "ingress",
+                  "cluster": "local_service"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "clusters": [
+      {
+        "name": "spire_agent",
+        "connect_timeout": "1s",
+        "type": "STATIC",
+        "typed_extension_protocol_options": {
+          "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
+            "@type": "type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions",
+            "explicit_http_config": {
+              "http2_protocol_options": {}
+            }
+          }
+        },
+        "load_assignment": {
+          "cluster_name": "spire_agent",
+          "endpoints": [
+            {
+              "lb_endpoints": [
+                {
+                  "endpoint": {
+                    "address": {
+                      "pipe": {
+                        "path": "/run/spire/sockets/agent.sock"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "local_service",
+        "connect_timeout": "3s",
+        "type": "STATIC",
+        "load_assignment": {
+          "cluster_name": "local_service",
+          "endpoints": [
+            {
+              "lb_endpoints": [
+                {
+                  "endpoint": {
+                    "address": {
+                      "socket_address": {
+                        "address": "127.0.0.1",
+                        "port_value": 5432
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
