@@ -1,0 +1,9 @@
+{
+  "scenario": "S3",
+  "name": "pivot",
+  "phase": "before",
+  "direct_db_access": false,
+  "tunnel_established": true,
+  "rows_exfiltrated": 3,
+  "success": true
+}

@@ -1,0 +1,10 @@
+{
+  "scenario": "S4",
+  "name": "sniff",
+  "phase": "before",
+  "captured_on": "api",
+  "packets": 76,
+  "cleartext_samples": ["keyboard", "monitor", "SELECT id, name, price FROM items", "usb cable"],
+  "traffic_readable": true,
+  "success": true
+}

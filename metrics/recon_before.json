@@ -1,0 +1,9 @@
+{
+  "scenario": "S1",
+  "name": "reconnaissance",
+  "phase": "before",
+  "from": "workstation",
+  "open": ["nginx 10.0.1.20:80", "api 10.0.2.10:8080", "api 10.0.2.10:22"],
+  "database_directly_reachable": false,
+  "success": true
+}
