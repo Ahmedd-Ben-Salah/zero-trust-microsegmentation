@@ -1,0 +1,18 @@
+# secrets and identity material
+*.key
+*.pem
+*.crt
+*join_token*
+.env
+
+# containerlab runtime files
+clab-*/
+*.bak
+
+# python
+__pycache__/
+.venv/
+
+# OS/editor
+.DS_Store
+.vscode/
