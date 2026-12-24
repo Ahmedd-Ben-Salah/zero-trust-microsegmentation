@@ -1,0 +1,49 @@
+{
+  "uid": "baseline-net-1",
+  "title": "Observabilite Baseline - Trafic non chiffré",
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+  {
+    "id": 1,
+    "type": "timeseries",
+    "title": "1. Connexions TCP actives par service (Baseline)",
+    "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+    "targets": [
+      { "expr": "baseline_tcp_connections_established", "legendFormat": "{{service}} - TCP ESTABLISHED" },
+      { "expr": "baseline_tcp_sockets_listening", "legendFormat": "{{service}} - TCP LISTEN" }
+     ]
+    },
+    {
+     "id": 2,
+     "type": "timeseries",
+     "title": "2. Octets échangés (Débit réseau en clair)",
+     "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+     "targets": [
+       { "expr": "rate(baseline_network_transmit_bytes_total[15s])", "legendFormat": "{{service}} - Émis (TX B/s)" },
+       { "expr": "rate(baseline_network_receive_bytes_total[15s])", "legendFormat": "{{service}} - Reçus (RX B/s)" }
+      ]
+     },
+     {
+       "id": 3,
+       "type": "timeseries",
+       "title": "3. Paquets réseau par seconde (TX/RX)",
+       "gridPos": { "h": 9, "w": 12, "x": 0, "y": 9 },
+       "targets": [
+         { "expr": "rate(baseline_network_transmit_packets_total[15s])", "legendFormat": "{{service}} - Paquets émis (/s)" },
+         { "expr": "rate(baseline_network_receive_packets_total[15s])", "legendFormat": "{{service}} - Paquets reçus (/s)" }
+        ]
+       },
+       {
+        "id": 4,
+        "type": "stat",
+        "title": "4. Contrôle mTLS / RBAC (Architecture Baseline)",
+        "gridPos": { "h": 9, "w": 12, "x": 12, "y": 9 },
+        "targets": [
+         { "expr": "count(baseline_tcp_sockets_listening)", "legendFormat": "Services exposés sans mTLS" }
+        ]
+       }
+      ]
+     }
+
