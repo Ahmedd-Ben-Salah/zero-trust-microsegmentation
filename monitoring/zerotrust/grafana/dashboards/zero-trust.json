@@ -1,0 +1,73 @@
+{
+  "title": "Observabilité Zero Trust - Sidecars Envoy",
+  "uid": "zt-envoy-2-4",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "1. Nombre de connexions par service",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "envoy_listener_downstream_cx_active",
+          "legendFormat": "{{service}} - Entrantes actives"
+        },
+        {
+          "expr": "rate(envoy_cluster_upstream_cx_total[1m])",
+          "legendFormat": "{{service}} - Sortantes /s"
+        }
+       ]
+     },
+     {
+       "id": 2,
+       "title": "2. Octets échangés (Débit réseau mTLS)",
+       "type": "timeseries",
+       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+       "targets": [
+         {
+           "expr": "rate(envoy_cluster_upstream_cx_tx_bytes_total[1m])",
+           "legendFormat": "{{service}} - Émis (TX B/s)"
+         },
+         {
+           "expr": "rate(envoy_cluster_upstream_cx_rx_bytes_total[1m])",
+           "legendFormat": "{{service}} - Reçus (RX B/s))"
+         }
+        ]
+       },
+       {
+         "id": 3,
+         "title": "3. Échecs de poignée de main TLS (Handshakes)",
+         "type": "timeseries",
+         "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+         "targets": [
+           {
+             "expr": "rate(envoy_listener_ssl_fail_verify_no_cert[1m])",
+             "legendFormat": "{{service}} - Sans certificat"
+           },
+           {
+             "expr": "rate(envoy_listener_ssl_connection_error[1m])",
+             "legendFormat": "{{service}} - Erreur TLS"
+           }
+         ]
+       },
+       {
+         "id": 4,
+         "title": "4. Refus RBAC (Identités SPIFFE non autorisées)",
+         "type": "timeseries",
+         "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+         "targets": [
+           {
+             "expr": "rate(envoy_rbac_denied[1m])",
+             "legendFormat": "{{service}} - Refus RBAC (/s)"
+           },
+           {
+             "expr": "rate(envoy_rbac_allowed[1m])",
+             "legendFormat": "{{service}} - Autorisé RBAC (/s)"
+           }
+         ]
+       }
+      ]
+     }
