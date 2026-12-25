@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 5 — The Baseline Network, Explained Simply</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1b2130; --muted:#5a6376;
+  --line:#e2e6ef; --accent:#3b4ecc;
+  --front:#2563eb; --front-bg:#eaf1ff;
+  --attacker:#dc2626; --attacker-bg:#fdeaea;
+  --app:#16a34a; --app-bg:#e8f7ee;
+  --data:#ea8a0b; --data-bg:#fdf1e0;
+  --mgmt:#7c3aed; --mgmt-bg:#f1ebfd;
+  --router:#475569; --router-bg:#eef1f6;
+  --ok:#16a34a; --bad:#dc2626;
+  --code-bg:#0f172a; --code-ink:#e7ecf5;
+  --maxw:860px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.65; font-size:17px;
+}
+.wrap{max-width:var(--maxw); margin:0 auto; padding:32px 20px 80px}
+header.top{
+  background:linear-gradient(135deg,#1e293b,#334155); color:#fff;
+  border-radius:18px; padding:34px 30px; margin-bottom:10px;
+}
+header.top .kicker{letter-spacing:.14em; text-transform:uppercase; font-size:12px; opacity:.75; margin:0 0 10px}
+header.top h1{margin:0 0 8px; font-size:30px; line-height:1.2}
+header.top p{margin:0; opacity:.9; font-size:16px}
+.meta{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+.chip{background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.18); padding:5px 11px; border-radius:999px; font-size:13px}
+nav.toc{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:18px 22px; margin:18px 0 30px;
+}
+nav.toc h2{margin:0 0 10px; font-size:14px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+nav.toc ol{margin:0; padding-left:20px; columns:2; column-gap:26px}
+nav.toc a{color:var(--ink); text-decoration:none}
+nav.toc a:hover{text-decoration:underline}
+section{
+  background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:26px 28px; margin:0 0 20px;
+}
+section h2{margin:0 0 4px; font-size:23px}
+section h2 .num{color:var(--muted); font-weight:600; margin-right:8px}
+section h3{margin:26px 0 6px; font-size:18px}
+p{margin:12px 0}
+.lead{font-size:18px; color:var(--ink)}
+.muted{color:var(--muted)}
+.analogy{
+  border-left:4px solid #94a3b8; background:#f3f5f9;
+  padding:12px 16px; border-radius:0 10px 10px 0; margin:16px 0;
+}
+.analogy strong{color:#334155}
+.note{
+  border-left:4px solid var(--mgmt); background:var(--mgmt-bg);
+  padding:12px 16px; border-radius:0 10px 10px 0; margin:16px 0;
+}
+.warn{
+  border-left:4px solid var(--data); background:var(--data-bg);
+  padding:12px 16px; border-radius:0 10px 10px 0; margin:16px 0;
+}
+.result{
+  border-left:4px solid var(--ok); background:#eafaf0;
+  padding:12px 16px; border-radius:0 10px 10px 0; margin:16px 0;
+}
+figure{margin:22px 0; text-align:center}
+figure svg{max-width:100%; height:auto; border:1px solid var(--line); border-radius:12px; background:#fff}
+figcaption{color:var(--muted); font-size:14px; margin-top:8px}
+table{width:100%; border-collapse:collapse; margin:16px 0; font-size:15px}
+th,td{border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top}
+th{background:#f1f4f9; font-weight:600}
+td code,p code,li code{background:#eef1f6; padding:1px 6px; border-radius:6px; font-size:.92em; font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.allow{color:var(--ok); font-weight:700}
+.deny{color:var(--bad); font-weight:700}
+pre{
+  background:var(--code-bg); color:var(--code-ink); padding:16px 18px;
+  border-radius:12px; overflow:auto; font-size:14px; line-height:1.55;
+  font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+pre .c{color:#7dd3fc}
+pre .g{color:#86efac}
+pre .y{color:#fde68a}
+pre .r{color:#fca5a5}
+pre .d{color:#94a3b8}
+ul.plain{margin:12px 0; padding-left:20px}
+ul.plain li{margin:7px 0}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.deck{
+  border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#fbfcfe;
+}
+.deck h4{margin:0 0 4px; font-size:15px}
+.deck p{margin:0; font-size:14px; color:var(--muted)}
+.badge{display:inline-block; font-size:12px; font-weight:700; padding:2px 9px; border-radius:999px; color:#fff}
+.b-front{background:var(--front)} .b-app{background:var(--app)} .b-data{background:var(--data)} .b-mgmt{background:var(--mgmt)} .b-att{background:var(--attacker)}
+footer{color:var(--muted); font-size:14px; text-align:center; margin-top:30px}
+@media (max-width:640px){
+  nav.toc ol{columns:1}
+  .grid2{grid-template-columns:1fr}
+  body{font-size:16px}
+  section{padding:20px 18px}
+}
+@media print{
+  body{background:#fff}
+  section,nav.toc,header.top{border:none; box-shadow:none}
+  section{break-inside:avoid}
+  figure svg{border:1px solid #ccc}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="kicker">Réseaux IP · RT 3/1 · Reference architecture</p>
+  <h1>Chapter 5 — The Baseline Network, Explained Simply</h1>
+  <p>How we built a small company network on one laptop, and how an attacker breaks into its database. Written for a reader who has never touched Docker, firewalls or networks.</p>
+  <div class="meta">
+    <span class="chip">Zero knowledge assumed</span>
+    <span class="chip">Everything runs on one machine</span>
+    <span class="chip">Open-source tools only</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <h2>What this page covers</h2>
+  <ol>
+    <li><a href="#idea">The one big idea</a></li>
+    <li><a href="#build">What we built it with</a></li>
+    <li><a href="#topology">The network map</a></li>
+    <li><a href="#address">Addresses and subnets</a></li>
+    <li><a href="#router">The router and its rulebook</a></li>
+    <li><a href="#weak">The weaknesses we left on purpose</a></li>
+    <li><a href="#attacks">The attack, step by step</a></li>
+    <li><a href="#tools">Every tool, in one line</a></li>
+    <li><a href="#proof">What it proves</a></li>
+  </ol>
+</nav>
+
+<section id="idea">
+  <h2><span class="num">1</span>The one big idea</h2>
+  <p class="lead">Old-style network security trusts you because of <em>where you are</em>, not because of <em>who you are</em>.</p>
+  <p>A company network is cut into separate areas, and a guard between the areas decides what may pass. The problem: the guard’s rulebook only checks which area a request <em>comes from</em>. It never checks the identity of the machine making the request. So the moment an attacker controls any machine in a trusted area, they inherit everything that area is allowed to do.</p>
+  <div class="analogy">
+    <strong>Everyday picture.</strong> Think of an office building where the front-door badge also opens the server room, the finance office and the archive — because the rule is “anyone who got through the front door is staff.” Steal one visitor’s badge and the whole building is yours. That is exactly the flaw this chapter builds, attacks, and later (Chapter 6) fixes.
+  </div>
+  <p>Our job in Chapter 5 was to build this “old world” faithfully, with a few realistic mistakes, and then prove the flaw by attacking it and measuring the damage.</p>
+</section>
+
+<section id="build">
+  <h2><span class="num">2</span>What we built it with</h2>
+  <p>We did not buy routers or servers. The whole network is <strong>simulated on one laptop</strong> using small, isolated programs called <strong>containers</strong>.</p>
+  <div class="grid2">
+    <div class="deck"><h4>Docker</h4><p>Runs each machine as a lightweight “container” — a mini-computer in a box, sharing the laptop but isolated from it.</p></div>
+    <div class="deck"><h4>Containerlab</h4><p>Reads one text file that lists the machines and the cables between them, and builds the whole network with a single command.</p></div>
+    <div class="deck"><h4>nftables</h4><p>The Linux firewall. It is the “rulebook” the router uses to allow or block traffic.</p></div>
+    <div class="deck"><h4>nginx · PostgreSQL · Python</h4><p>Real software: a web server, a real database, and a small web service (API) that connects them.</p></div>
+  </div>
+  <div class="analogy">
+    <strong>Why containers?</strong> A real test like this would need six physical computers and a pile of cables. Containers give us the same six machines, wired the same way, for free — and we can throw it all away and rebuild it in ten seconds with one command.
+  </div>
+  <p>One text file, <code>baseline.clab.yml</code>, describes the whole thing. Building and checking it is two commands:</p>
+<pre><span class="d">build and start the whole network</span>
+<span class="c">sudo</span> containerlab deploy -t lab/baseline.clab.yml
+
+<span class="d">check that every rule behaves as expected</span>
+./lab/test-flows.sh
+<span class="g">→ 17 passed, 0 failed</span></pre>
+</section>
+
+<section id="topology">
+  <h2><span class="num">3</span>The network map</h2>
+  <p>The network has <strong>four areas</strong> (we call them zones) joined by <strong>one router</strong> in the middle. Nothing moves from one zone to another without passing through the router — that is what lets the router police the traffic.</p>
+
+  <figure>
+    <svg viewBox="0 0 900 600" role="img" aria-label="Network topology: four zones around a central router">
+      <rect x="0" y="0" width="900" height="600" fill="#ffffff"/>
+
+      <rect x="30" y="40" width="300" height="330" rx="14" fill="#eaf1ff" stroke="#2563eb" stroke-width="2"/>
+      <text x="48" y="68" font-size="15" font-weight="700" fill="#1d4ed8">ZONE FRONT · 10.0.1.0/24</text>
+
+      <rect x="55" y="88" width="250" height="70" rx="10" fill="#fdeaea" stroke="#dc2626" stroke-width="2"/>
+      <text x="70" y="116" font-size="14" font-weight="700" fill="#b91c1c">workstation · 10.0.1.10</text>
+      <text x="70" y="137" font-size="12.5" fill="#b91c1c">the attacker’s machine</text>
+
+      <rect x="55" y="268" width="250" height="78" rx="10" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+      <text x="70" y="298" font-size="14" font-weight="700" fill="#1d4ed8">nginx · 10.0.1.20</text>
+      <text x="70" y="319" font-size="12.5" fill="#475569">website / front door (:80)</text>
+
+      <rect x="150" y="190" width="70" height="46" rx="9" fill="#eef1f6" stroke="#475569" stroke-width="1.6"/>
+      <text x="185" y="212" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">switch</text>
+      <text x="185" y="227" font-size="11" fill="#64748b" text-anchor="middle">br0</text>
+
+      <rect x="400" y="250" width="150" height="90" rx="14" fill="#eef1f6" stroke="#475569" stroke-width="2.4"/>
+      <text x="475" y="286" font-size="15" font-weight="700" fill="#334155" text-anchor="middle">ROUTER</text>
+      <text x="475" y="306" font-size="11.5" fill="#64748b" text-anchor="middle">firewall (nftables)</text>
+      <text x="475" y="322" font-size="11.5" fill="#64748b" text-anchor="middle">forwards between zones</text>
+
+      <rect x="620" y="55" width="250" height="110" rx="14" fill="#e8f7ee" stroke="#16a34a" stroke-width="2"/>
+      <text x="638" y="83" font-size="15" font-weight="700" fill="#15803d">ZONE APP · 10.0.2.0/24</text>
+      <rect x="645" y="98" width="200" height="54" rx="10" fill="#ffffff" stroke="#16a34a" stroke-width="1.6"/>
+      <text x="658" y="121" font-size="14" font-weight="700" fill="#15803d">API · 10.0.2.10</text>
+      <text x="658" y="140" font-size="12" fill="#475569">web service :8080 · SSH :22</text>
+
+      <rect x="620" y="235" width="250" height="110" rx="14" fill="#fdf1e0" stroke="#ea8a0b" stroke-width="2"/>
+      <text x="638" y="263" font-size="15" font-weight="700" fill="#b45309">ZONE DATA · 10.0.3.0/24</text>
+      <rect x="645" y="278" width="200" height="54" rx="10" fill="#ffffff" stroke="#ea8a0b" stroke-width="1.6"/>
+      <text x="658" y="301" font-size="14" font-weight="700" fill="#b45309">PostgreSQL · 10.0.3.10</text>
+      <text x="658" y="320" font-size="12" fill="#475569">the database :5432</text>
+
+      <rect x="620" y="415" width="250" height="110" rx="14" fill="#f1ebfd" stroke="#7c3aed" stroke-width="2"/>
+      <text x="638" y="443" font-size="15" font-weight="700" fill="#6d28d9">ZONE MGMT · 10.0.9.0/24</text>
+      <rect x="645" y="458" width="200" height="54" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.6"/>
+      <text x="658" y="481" font-size="14" font-weight="700" fill="#6d28d9">monitoring · 10.0.9.20</text>
+      <text x="658" y="500" font-size="12" fill="#475569">watches the network</text>
+
+      <line x1="220" y1="213" x2="400" y2="285" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="185" y1="190" x2="180" y2="158" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="185" y1="236" x2="180" y2="268" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="550" y1="275" x2="645" y2="120" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="550" y1="295" x2="645" y2="300" stroke="#94a3b8" stroke-width="2"/>
+      <line x1="550" y1="320" x2="645" y2="470" stroke="#94a3b8" stroke-width="2"/>
+
+      <line x1="180" y1="123" x2="430" y2="123" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="7 5"/>
+      <polygon points="640,123 626,117 626,129" fill="#dc2626"/>
+      <line x1="430" y1="123" x2="640" y2="123" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="7 5"/>
+      <text x="300" y="112" font-size="12" font-weight="700" fill="#b91c1c">attack path: workstation reaches the API</text>
+
+      <rect x="40" y="540" width="16" height="4" fill="#94a3b8"/>
+      <text x="64" y="546" font-size="12" fill="#475569">grey line = a network cable</text>
+      <line x1="300" y1="543" x2="330" y2="543" stroke="#dc2626" stroke-width="2.4" stroke-dasharray="7 5"/>
+      <text x="340" y="546" font-size="12" fill="#b91c1c">red dashed = the weakness the attacker uses</text>
+    </svg>
+    <figcaption>Figure A — The four zones and the router. The attacker’s machine sits <em>inside</em> the FRONT zone, so the router trusts it like any other front machine.</figcaption>
+  </figure>
+
+  <p>The six machines, in plain terms:</p>
+  <ul class="plain">
+    <li><span class="badge b-att">FRONT</span> <strong>workstation</strong> — the computer the attacker has taken over. The starting point.</li>
+    <li><span class="badge b-front">FRONT</span> <strong>nginx</strong> — the public website / front door that visitors reach.</li>
+    <li><span class="badge b-app">APP</span> <strong>API</strong> — the service that does the work; it talks to the database. It also runs <strong>SSH</strong> (a remote-login door).</li>
+    <li><span class="badge b-data">DATA</span> <strong>PostgreSQL</strong> — the database. This is the treasure: it holds customer names, emails and card digits.</li>
+    <li><span class="badge b-mgmt">MGMT</span> <strong>monitoring</strong> — a watcher machine (for later chapters).</li>
+    <li><span class="badge" style="background:#475569">CORE</span> <strong>router</strong> — the guard between all zones.</li>
+  </ul>
+</section>
+
+<section id="address">
+  <h2><span class="num">4</span>Addresses and subnets, in plain words</h2>
+  <p>Every machine on a network has an <strong>IP address</strong> — a number that works like a postal address, for example <code>10.0.2.10</code>.</p>
+  <div class="analogy">
+    <strong>Street and house.</strong> Read <code>10.0.2.10</code> as “<strong>street</strong> 10.0.2, <strong>house</strong> 10.” A <em>subnet</em> like <code>10.0.2.0/24</code> means “the whole of street 10.0.2” — every house from .1 to .254. Machines on the same street can talk directly; to reach another street you must go through the router.
+  </div>
+  <table>
+    <tr><th>Zone</th><th>Street (subnet)</th><th>Who lives there</th></tr>
+    <tr><td><span class="badge b-front">FRONT</span></td><td><code>10.0.1.0/24</code></td><td>workstation <code>.10</code> · nginx <code>.20</code></td></tr>
+    <tr><td><span class="badge b-app">APP</span></td><td><code>10.0.2.0/24</code></td><td>API <code>.10</code></td></tr>
+    <tr><td><span class="badge b-data">DATA</span></td><td><code>10.0.3.0/24</code></td><td>PostgreSQL <code>.10</code></td></tr>
+    <tr><td><span class="badge b-mgmt">MGMT</span></td><td><code>10.0.9.0/24</code></td><td>monitoring <code>.20</code></td></tr>
+  </table>
+  <p>The router has one “front door” on each street: <code>10.0.1.1</code>, <code>10.0.2.1</code>, <code>10.0.3.1</code>, <code>10.0.9.1</code>. Every machine sends its out-of-street traffic to the router’s address on its own street.</p>
+</section>
+
+<section id="router">
+  <h2><span class="num">5</span>The router and its rulebook</h2>
+  <p>The router is a Linux machine with its firewall, <strong>nftables</strong>, holding a short list of rules. Its default answer is <strong>“no”</strong>: anything not explicitly allowed is dropped. The allowed lines are called the <strong>flow matrix</strong>.</p>
+
+  <table>
+    <tr><th>#</th><th>From</th><th>To</th><th>Port</th><th>Rule</th><th>Why</th></tr>
+    <tr><td>F1</td><td>workstation</td><td>nginx</td><td>80</td><td class="allow">ALLOW</td><td>normal visitor to the website (same street)</td></tr>
+    <tr><td>F2</td><td>nginx</td><td>API</td><td>8080</td><td class="allow">ALLOW</td><td>the website asks the service for data</td></tr>
+    <tr><td>F3</td><td>any front machine</td><td>API</td><td>8080</td><td class="allow">ALLOW</td><td><strong>mistake:</strong> rule written for the whole street</td></tr>
+    <tr><td>F4</td><td>any front machine</td><td>API</td><td>22</td><td class="allow">ALLOW</td><td><strong>mistake:</strong> admin remote-login left open</td></tr>
+    <tr><td>F5</td><td>API</td><td>PostgreSQL</td><td>5432</td><td class="allow">ALLOW</td><td>the service reads the database</td></tr>
+    <tr><td>F6</td><td>front street</td><td>PostgreSQL</td><td>any</td><td class="deny">DENY</td><td>the database must be unreachable from the front</td></tr>
+    <tr><td>F7</td><td>PostgreSQL</td><td>anywhere</td><td>any</td><td class="deny">DENY</td><td>the database never starts its own connections</td></tr>
+    <tr><td>F8</td><td>monitoring</td><td>services</td><td>metrics</td><td class="allow">ALLOW</td><td>the watcher may collect numbers</td></tr>
+  </table>
+
+  <p>A real rule looks like this. In words: “traffic arriving from the front street, going to the API, on port 8080 or 22 — let it through.”</p>
+<pre><span class="d">front street may reach the API on the web port and the SSH port</span>
+iifname <span class="y">"eth1"</span> ip saddr <span class="c">10.0.1.0/24</span> ip daddr <span class="c">10.0.2.10</span> tcp dport { <span class="g">8080, 22</span> } accept
+<span class="d">anything not listed is silently dropped</span>
+counter drop</pre>
+
+  <div class="warn">
+    <strong>Read F3 and F4 again.</strong> They say “any front machine,” not “only nginx.” The attacker’s workstation is a front machine. So these two convenience rules quietly hand the attacker a path to the API — without breaking any software, just by trusting a whole street.
+  </div>
+</section>
+
+<section id="weak">
+  <h2><span class="num">6</span>The weaknesses we left on purpose</h2>
+  <p>These are not bugs. They are ordinary, realistic shortcuts that real teams make — and together they are enough to lose the database.</p>
+  <ul class="plain">
+    <li><strong>Street-level trust (F3, F4).</strong> Rules name a whole subnet instead of one machine, so every machine on the street inherits the permission.</li>
+    <li><strong>A weak admin login.</strong> The API’s remote-login (SSH) accepts the username <code>admin</code> with the password <code>admin</code>. Easy to guess.</li>
+    <li><strong>No encryption inside.</strong> The service talks to the database in plain text, so anyone who can watch the wire can read it.</li>
+  </ul>
+  <div class="analogy"><strong>In one line:</strong> the front door trusts the neighborhood, the side door has a sticky-note password, and the internal mail is written on postcards.</div>
+</section>
+
+<section id="attacks">
+  <h2><span class="num">7</span>The attack, step by step</h2>
+  <p>We wrote three small scripts that play the attacker. Each prints what happened and saves the result. Here is the whole story as a time-line, followed by what each step means.</p>
+
+  <figure>
+    <svg viewBox="0 0 900 640" role="img" aria-label="Attack sequence S1 to S4">
+      <rect x="0" y="0" width="900" height="640" fill="#ffffff"/>
+
+      <g font-size="13" font-weight="700" text-anchor="middle">
+        <rect x="40" y="20" width="150" height="40" rx="8" fill="#fdeaea" stroke="#dc2626"/>
+        <text x="115" y="45" fill="#b91c1c">Workstation</text>
+        <rect x="300" y="20" width="150" height="40" rx="8" fill="#eef1f6" stroke="#475569"/>
+        <text x="375" y="45" fill="#334155">Router</text>
+        <rect x="520" y="20" width="150" height="40" rx="8" fill="#e8f7ee" stroke="#16a34a"/>
+        <text x="595" y="45" fill="#15803d">API 10.0.2.10</text>
+        <rect x="740" y="20" width="150" height="40" rx="8" fill="#fdf1e0" stroke="#ea8a0b"/>
+        <text x="815" y="38" fill="#b45309">PostgreSQL</text>
+        <text x="815" y="53" fill="#b45309">10.0.3.10</text>
+      </g>
+      <g stroke="#cbd5e1" stroke-width="2" stroke-dasharray="3 4">
+        <line x1="115" y1="60" x2="115" y2="610"/>
+        <line x1="375" y1="60" x2="375" y2="610"/>
+        <line x1="595" y1="60" x2="595" y2="610"/>
+        <line x1="815" y1="60" x2="815" y2="610"/>
+      </g>
+
+      <text x="20" y="92" font-size="13" font-weight="700" fill="#334155">S1 — look around</text>
+      <line x1="115" y1="108" x2="810" y2="108" stroke="#2563eb" stroke-width="2"/>
+      <polygon points="815,108 801,102 801,114" fill="#2563eb"/>
+      <text x="120" y="102" font-size="12" fill="#1d4ed8">1. scan all three streets</text>
+      <line x1="590" y1="132" x2="120" y2="132" stroke="#2563eb" stroke-width="2" stroke-dasharray="6 4"/>
+      <polygon points="115,132 129,126 129,138" fill="#2563eb"/>
+      <text x="135" y="126" font-size="12" fill="#1d4ed8">2. only API answers (ports 8080 and 22); database stays silent</text>
+
+      <text x="20" y="176" font-size="13" font-weight="700" fill="#334155">S2 — try the database directly</text>
+      <line x1="115" y1="192" x2="360" y2="192" stroke="#dc2626" stroke-width="2"/>
+      <text x="120" y="186" font-size="12" fill="#b91c1c">3. workstation → database :5432</text>
+      <g font-size="22" font-weight="800" fill="#dc2626"><text x="380" y="199">✕</text></g>
+      <text x="405" y="197" font-size="12" font-weight="700" fill="#b91c1c">BLOCKED by the router (F6) — the wall holds</text>
+
+      <text x="20" y="240" font-size="13" font-weight="700" fill="#334155">S3 — go around through the API</text>
+      <line x1="115" y1="258" x2="590" y2="258" stroke="#16a34a" stroke-width="2"/>
+      <polygon points="595,258 581,252 581,264" fill="#16a34a"/>
+      <text x="120" y="252" font-size="12" fill="#15803d">4. log in to the API by SSH — password admin / admin (F4)</text>
+      <line x1="590" y1="286" x2="120" y2="286" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4"/>
+      <polygon points="115,286 129,280 129,292" fill="#16a34a"/>
+      <text x="135" y="280" font-size="12" fill="#15803d">5. shell obtained on the API</text>
+      <line x1="595" y1="316" x2="810" y2="316" stroke="#16a34a" stroke-width="2"/>
+      <polygon points="815,316 801,310 801,322" fill="#16a34a"/>
+      <text x="470" y="310" font-size="12" fill="#15803d">6. API → database :5432 (allowed, F5)</text>
+      <line x1="810" y1="344" x2="120" y2="344" stroke="#16a34a" stroke-width="2" stroke-dasharray="6 4"/>
+      <polygon points="115,344 129,338 129,350" fill="#16a34a"/>
+      <text x="135" y="338" font-size="12" fill="#15803d">7. customer rows travel back to the attacker</text>
+
+      <rect x="150" y="368" width="610" height="66" rx="10" fill="#fdeaea" stroke="#dc2626"/>
+      <text x="165" y="390" font-size="12.5" font-weight="700" fill="#b91c1c">Stolen (customers table):</text>
+      <text x="165" y="410" font-size="12" fill="#7f1d1d" font-family="monospace">Alice Example | alice@example.test | 4242</text>
+      <text x="165" y="426" font-size="12" fill="#7f1d1d" font-family="monospace">Bob Example | bob@example.test | 1881   ·   Chloe Example | … | 0005</text>
+
+      <text x="20" y="476" font-size="13" font-weight="700" fill="#334155">S4 — listen on the wire</text>
+      <path d="M 595 500 C 660 500 660 540 595 540" fill="none" stroke="#ea8a0b" stroke-width="2"/>
+      <polygon points="595,540 609,534 609,546" fill="#ea8a0b"/>
+      <text x="610" y="512" font-size="12" fill="#b45309">8. run tcpdump on the API host while traffic flows</text>
+      <rect x="150" y="556" width="610" height="54" rx="10" fill="#fdf1e0" stroke="#ea8a0b"/>
+      <text x="165" y="578" font-size="12.5" font-weight="700" fill="#b45309">Captured in plain text:</text>
+      <text x="165" y="598" font-size="12" fill="#7c3a06" font-family="monospace">SELECT id, name, price FROM items   ·   keyboard · monitor · usb cable</text>
+    </svg>
+    <figcaption>Figure B — The full attack. The direct door (S2) is locked, so the attacker uses the API as a stepping stone (S3), then listens to the unencrypted traffic (S4).</figcaption>
+  </figure>
+
+  <h3>S1 · Reconnaissance — “look around”</h3>
+  <p>The attacker scans every address to see what is reachable. The tool <code>nmap</code> knocks on each door and notes which open.</p>
+  <div class="result"><strong>Result:</strong> the API answers on port 8080 (its service) and 22 (remote login). The database does <em>not</em> answer the workstation at all — so far the wall is doing its job.</div>
+
+  <h3>S2 · Direct attempt — “try the obvious way”</h3>
+  <p>The attacker tries to connect straight to the database. The router checks its rulebook, finds no permission, and drops it (rule F6).</p>
+  <div class="result"><strong>Result:</strong> blocked. A naive attacker stops here, and the perimeter looks safe. This is the false comfort the project is about to break.</div>
+
+  <h3>S3 · Pivot — “use the API as a stepping stone”</h3>
+  <p>The attacker can reach the API (F3/F4), and the API is allowed to reach the database (F5). So the attacker <strong>logs into the API</strong> with the weak password and makes the API fetch the data on their behalf. The trick that relays the connection is an <strong>SSH tunnel</strong>:</p>
+<pre><span class="d">open a tunnel: my local port 5433 comes out at the database, via the API</span>
+ssh -L <span class="g">5433</span>:<span class="c">10.0.3.10:5432</span> admin@<span class="c">10.0.2.10</span>
+<span class="d">now ask the database through the tunnel</span>
+psql -h 127.0.0.1 -p <span class="g">5433</span> -c <span class="y">"SELECT * FROM customers;"</span></pre>
+  <div class="analogy"><strong>The stepping stone.</strong> You are not allowed into the vault, but your friend is. So you phone your friend, who is standing in the vault, and have them read the files to you. To the vault’s guard, the request comes from your friend — a perfectly allowed visitor.</div>
+  <div class="result"><strong>Result:</strong> the database happily answers (it sees a request from the APP zone, which F5 allows) and hands over the whole <code>customers</code> table — names, emails and card digits.</div>
+
+  <h3>S4 · Sniffing — “listen to the conversation”</h3>
+  <p>From the API machine, the attacker runs <code>tcpdump</code>, which records the traffic on the wire. Because the service and the database talk without encryption, the recording is readable.</p>
+  <div class="result"><strong>Result:</strong> the captured traffic plainly shows the query <code>SELECT id, name, price FROM items</code> and the product data coming back. No decryption needed — it was never encrypted.</div>
+</section>
+
+<section id="tools">
+  <h2><span class="num">8</span>Every tool, in one line</h2>
+  <table>
+    <tr><th>Tool</th><th>What it is</th></tr>
+    <tr><td><code>Docker</code></td><td>Runs each machine as an isolated container on the laptop.</td></tr>
+    <tr><td><code>Containerlab</code></td><td>Builds the whole network from one text file, with one command.</td></tr>
+    <tr><td><code>nftables</code></td><td>The Linux firewall — the router’s allow/deny rulebook.</td></tr>
+    <tr><td><code>nginx</code></td><td>The web server: the public front door of the company.</td></tr>
+    <tr><td><code>PostgreSQL</code></td><td>The real database holding the valuable data.</td></tr>
+    <tr><td><code>Python API</code></td><td>The small service that connects the website to the database.</td></tr>
+    <tr><td><code>nmap</code></td><td>A scanner that finds which machines and ports are reachable.</td></tr>
+    <tr><td><code>netcat (nc)</code></td><td>A tiny tool that tests whether one port accepts a connection.</td></tr>
+    <tr><td><code>ssh</code> + tunnel</td><td>Remote login; the <code>-L</code> option turns the API into a relay to the database.</td></tr>
+    <tr><td><code>psql</code></td><td>The command-line client that sends questions to PostgreSQL.</td></tr>
+    <tr><td><code>tcpdump</code></td><td>Records network traffic so it can be read afterwards.</td></tr>
+  </table>
+</section>
+
+<section id="proof">
+  <h2><span class="num">9</span>What it proves</h2>
+  <p>Every expected step happened, and we saved the numbers so we can compare “before” against the Zero-Trust “after” in later chapters.</p>
+  <table>
+    <tr><th>Scenario</th><th>Expected</th><th>What we saw</th></tr>
+    <tr><td>S1 recon</td><td>API visible, database hidden</td><td class="allow">matched</td></tr>
+    <tr><td>S2 direct</td><td>direct path blocked</td><td class="allow">matched</td></tr>
+    <tr><td>S3 pivot</td><td>reach the database through the API</td><td class="bad" style="color:#b91c1c;font-weight:700">3 customer rows stolen</td></tr>
+    <tr><td>S4 sniff</td><td>traffic readable</td><td class="bad" style="color:#b91c1c;font-weight:700">query + data in plain text</td></tr>
+  </table>
+  <p>The lesson: the wall blocks the <em>obvious</em> path, but it trusts whole zones and encrypts nothing. One borrowed machine plus one weak password is enough to reach the crown jewels. <strong>The failure comes from the model, not from a broken program.</strong></p>
+  <div class="note">
+    <strong>What comes next (Chapter 6).</strong> We rebuild the same network the Zero-Trust way: every machine gets a cryptographic identity, every connection is mutually verified and encrypted, and permission depends on <em>who you are</em>, not <em>where you are</em>. Then we replay these exact four attacks and show them fail. That is the whole point of the project — and this chapter is the “before” it will be measured against.
+  </div>
+</section>
+
+<footer>Réseaux IP · Reference architecture (Chapter 5) · built and tested on one Ubuntu machine</footer>
+
+</div>
+</body>
+</html>
